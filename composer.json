@@ -1,0 +1,13 @@
+{
+    "name": "constantine/api-compendium",
+    "description": "A Drupal module that generates an OpenAPI 3.0 reference for a site's API.",
+    "type": "drupal-module",
+    "keywords": ["drupal", "openapi", "api", "documentation"],
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2"
+    },
+    "extra": {
+        "installer-name": "api_compendium"
+    }
+}
