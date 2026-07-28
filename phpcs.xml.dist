@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="api_compendium">
+  <description>Coding standards for API Compendium.</description>
+
+  <!-- Check this module's own files; never the dependencies. -->
+  <file>.</file>
+  <exclude-pattern>vendor/</exclude-pattern>
+
+  <!-- File types Drupal's standards apply to. -->
+  <arg name="extensions" value="php,module,inc,install,info.yml,yml"/>
+  <arg name="colors"/>
+  <arg value="sp"/>
+
+  <rule ref="Drupal"/>
+  <rule ref="DrupalPractice"/>
+</ruleset>

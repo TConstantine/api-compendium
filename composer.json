@@ -9,5 +9,13 @@
     },
     "extra": {
         "installer-name": "api_compendium"
+    },
+    "require-dev": {
+        "drupal/coder": "^9.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
     }
 }
