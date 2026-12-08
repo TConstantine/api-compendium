@@ -1,0 +1,13 @@
+parameters:
+  level: max
+  paths:
+    - .
+  excludePaths:
+    analyseAndScan:
+      - vendor
+      - web
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install

@@ -4,8 +4,8 @@ A Drupal module that generates an OpenAPI 3.0 reference for a site's API.
 
 ## Requirements
 
-- Drupal `^10 || ^11`
-- PHP `>= 8.2`
+- Drupal `^11.1 || ^12`
+- PHP `>= 8.3` (Drupal 12 requires PHP `>= 8.5`)
 
 ## Installation
 
@@ -18,4 +18,4 @@ drush en api_compendium
 
 ## License
 
-`GPL-2.0-or-later`. See [`LICENSE`](LICENSE).
+`GPL-2.0-or-later`. See [`LICENSE.txt`](LICENSE.txt).
