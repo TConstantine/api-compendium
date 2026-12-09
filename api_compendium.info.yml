@@ -1,5 +1,5 @@
 name: 'API Compendium'
 type: module
 description: "Generates an OpenAPI 3.0 reference for a site's API."
-core_version_requirement: ^10 || ^11
+core_version_requirement: ^11.1 || ^12
 package: 'Constantine'

@@ -2,15 +2,35 @@
 <ruleset name="api_compendium">
   <description>Coding standards for API Compendium.</description>
 
-  <!-- Check this module's own files; never the dependencies. -->
   <file>.</file>
-  <exclude-pattern>vendor/</exclude-pattern>
+  <exclude-pattern type="relative">^vendor/</exclude-pattern>
+  <exclude-pattern type="relative">^web/</exclude-pattern>
 
-  <!-- File types Drupal's standards apply to. -->
   <arg name="extensions" value="php,module,inc,install,info.yml,yml"/>
   <arg name="colors"/>
   <arg value="sp"/>
 
   <rule ref="Drupal"/>
   <rule ref="DrupalPractice"/>
+
+  <rule ref="Drupal.NamingConventions.ValidFunctionName.ScopeNotCamelCaps">
+    <exclude-pattern>tests/</exclude-pattern>
+  </rule>
+
+  <rule ref="Generic.Metrics.NestingLevel">
+    <properties>
+      <property name="nestingLevel" value="1"/>
+      <property name="absoluteNestingLevel" value="1"/>
+    </properties>
+  </rule>
+  <rule ref="SlevomatCodingStandard.Functions.FunctionLength">
+    <properties>
+      <property name="maxLinesLength" value="19"/>
+    </properties>
+  </rule>
+  <rule ref="SlevomatCodingStandard.ControlStructures.EarlyExit"/>
+  <rule ref="SlevomatCodingStandard.Classes.RequireConstructorPropertyPromotion"/>
+  <rule ref="SlevomatCodingStandard.Classes.ForbiddenPublicProperty"/>
+  <rule ref="SlevomatCodingStandard.Variables.UnusedVariable"/>
+  <rule ref="SlevomatCodingStandard.Variables.UselessVariable"/>
 </ruleset>

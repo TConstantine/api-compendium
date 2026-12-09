@@ -1,0 +1,76 @@
+name: Build Drupal site
+description: Installs Drupal around the module and links the module into it.
+
+inputs:
+  php:
+    description: PHP version.
+    required: true
+  drupal:
+    description: Drupal core constraint.
+    required: true
+  coverage:
+    description: Coverage driver.
+    required: false
+    default: none
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php }}
+        coverage: ${{ inputs.coverage }}
+        tools: composer:v2
+
+    - name: Validate composer.json
+      shell: bash
+      run: composer validate --strict
+
+    - name: Expand composer.json into a site
+      shell: bash
+      env:
+        DRUPAL: ${{ inputs.drupal }}
+      run: |
+        jq --arg core "$DRUPAL" '
+          .require["drupal/core"] = $core
+          | .require["drupal/core-composer-scaffold"] = $core
+          | .require["composer/installers"] = "^2"
+          | .["require-dev"]["drupal/core-dev"] = $core
+          | .["minimum-stability"] = "rc"
+          | .["prefer-stable"] = true
+          | .extra["installer-paths"] = {
+              "web/core": ["type:drupal-core"],
+              "web/modules/contrib/{$name}": ["type:drupal-module"],
+              "web/profiles/contrib/{$name}": ["type:drupal-profile"],
+              "web/themes/contrib/{$name}": ["type:drupal-theme"]
+            }
+          | .extra["drupal-scaffold"] = {
+              "locations": {"web-root": "web/"},
+              "file-mapping": {
+                "[project-root]/.editorconfig": false,
+                "[project-root]/.gitattributes": false
+              }
+            }
+          | .config["preferred-install"] = {"drupal/core": "source", "*": "dist"}
+          | .config["allow-plugins"]["composer/installers"] = true
+          | .config["allow-plugins"]["drupal/core-composer-scaffold"] = true
+        ' composer.json > composer.ci.json
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        COMPOSER: composer.ci.json
+      run: composer update --no-interaction --no-progress
+
+    - name: Link the module into the site
+      shell: bash
+      run: |
+        target=web/modules/custom/api_compendium
+        mkdir -p "$target"
+        for file in $(ls -A); do
+          case "$file" in
+            .git|web|vendor|composer.ci.json|composer.ci.lock) ;;
+            *) ln -s "$PWD/$file" "$target/$file" ;;
+          esac
+        done

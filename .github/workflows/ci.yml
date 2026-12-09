@@ -2,27 +2,147 @@ name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 jobs:
   standards:
-    name: Coding standards
+    name: Coding standards (Drupal ${{ matrix.drupal }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - drupal: '^11'
+            php: '8.3'
+          - drupal: '^12'
+            php: '8.5'
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      - name: Build Drupal site
+        uses: ./.github/actions/build
         with:
-          php-version: '8.3'
-          tools: composer:v2
-
-      - name: Validate composer.json
-        run: composer validate --strict
-
-      - name: Install dev tools
-        run: composer install --no-interaction --no-progress
+          php: ${{ matrix.php }}
+          drupal: ${{ matrix.drupal }}
 
       - name: Run PHP_CodeSniffer
         run: vendor/bin/phpcs
+
+  static-analysis:
+    name: Static analysis (Drupal ${{ matrix.drupal }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - drupal: '^11'
+            php: '8.3'
+          - drupal: '^12'
+            php: '8.5'
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build Drupal site
+        uses: ./.github/actions/build
+        with:
+          php: ${{ matrix.php }}
+          drupal: ${{ matrix.drupal }}
+
+      - name: Run PHPStan
+        if: hashFiles('src/**/*.php', 'tests/**/*.php') != ''
+        run: vendor/bin/phpstan analyse --no-progress
+
+  tests:
+    name: Tests (Drupal ${{ matrix.drupal }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - drupal: '^11'
+            php: '8.3'
+          - drupal: '^12'
+            php: '8.5'
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      SIMPLETEST_DB: mysql://root:root@127.0.0.1:3306/db
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build Drupal site
+        uses: ./.github/actions/build
+        with:
+          php: ${{ matrix.php }}
+          drupal: ${{ matrix.drupal }}
+
+      - name: Run the full suite
+        run: vendor/bin/paratest -p8 --runner=WrapperRunner
+
+  coverage:
+    name: Coverage (Drupal ${{ matrix.drupal }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - drupal: '^11'
+            php: '8.3'
+          - drupal: '^12'
+            php: '8.5'
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      SIMPLETEST_DB: mysql://root:root@127.0.0.1:3306/db
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build Drupal site
+        uses: ./.github/actions/build
+        with:
+          php: ${{ matrix.php }}
+          drupal: ${{ matrix.drupal }}
+          coverage: pcov
+
+      - name: Run the full suite with coverage
+        if: hashFiles('tests/**/*Test.php') != ''
+        run: vendor/bin/paratest -p8 --runner=WrapperRunner --coverage-clover=clover.xml --coverage-text
+
+      - name: Require 100% line coverage
+        if: hashFiles('tests/**/*Test.php') != ''
+        run: |
+          php -r '
+            $metrics = simplexml_load_file("clover.xml")->project->metrics;
+            $total = (int) $metrics["statements"];
+            $covered = (int) $metrics["coveredstatements"];
+            echo "Lines covered: $covered of $total\n";
+            exit($covered === $total ? 0 : 1);
+          '

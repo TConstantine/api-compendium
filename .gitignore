@@ -1,2 +1,5 @@
 /vendor/
+/web/
+/.ddev/
+/.phpunit.cache/
 composer.lock
